@@ -15,7 +15,7 @@ These templates provide a predictable, tool-rich environment while safeguarding 
 2. **Antigravity & Gemini CLI** (`antigravityDocker.sh` / `Dockerfile.antigravity-generic`)
    * Isolated container for Google-centric CLI tooling, Gemini agent frameworks, and script validation.
 
-3. **OpenCode + Halogen (Qwen 3.8 Flash Next)** (`opencodeHalogenDocker.sh` / `Dockerfile.opencode-halogen`)
+3. **OpenCode + Halogen (Qwen 3.8 Flash Next)** (`opencodeHalogenPodman.sh` / `Containerfile.opencode-halogen`) — **Podman (preferred)**; a legacy Docker launcher (`opencodeHalogenDocker.sh` / `Dockerfile.opencode-halogen`) is retained for historical reference
    * High-throughput local coding sandbox connected to a local **Halogen Server** backend via host networking (`http://127.0.0.1:8731/v1`).
    * Configured for **256k context (`262,144` tokens)** and speculative decoding on unified memory hardware.
    * Includes dynamic model selection (`opencode-select`), FastMCP structural navigation (`@ast-grep/cli`), and Flash-optimized execution directives in `AGENTS.md`.
@@ -118,22 +118,27 @@ Domain-specific attack references live in `agent-knowledge/references/` and are 
 All launch scripts follow an intuitive workspace mounting pattern. Pass the target project directory as the first argument. If no path is provided, the script mounts your current working directory (`pwd`) to `/workspace`.
 
 ### Prerequisites
-* **Docker** (coding containers) or **Podman** (required for the Hacker edition) installed and running on the host.
+* **Podman** (preferred for the Halogen coding sandbox, required for the Hacker edition) or **Docker** (the other coding containers and the legacy Halogen launcher) installed and running on the host.
 * For **Halogen**: Ensure the Halogen server container is running and listening on port `8731`. If it's reached through an SSH tunnel, bind it to `0.0.0.0` so the container can reach it.
 * For **Lemonade**: Ensure Lemonade is running and listening on port `13305`.
 
 ---
 
 ### 1. Launching OpenCode with Halogen (Recommended for Local LLM Coding)
+Podman is the preferred runtime. Rootless podman maps whoever runs the script onto the container's `developer` user (UID 1000), so files written to the mounted workspace stay owned by you. SELinux hosts have the bind mount relabeled automatically.
 ```bash
 # Launch in the current directory
-./opencodeHalogenDocker.sh
+./opencodeHalogenPodman.sh
 
 # Target a specific project directory
-./opencodeHalogenDocker.sh /path/to/your/project
+./opencodeHalogenPodman.sh /path/to/your/project
 
 # Force a clean rebuild of the container image
-./opencodeHalogenDocker.sh -r /path/to/your/project
+./opencodeHalogenPodman.sh -r /path/to/your/project
+```
+The original Docker launcher is kept for historical reference and takes the same arguments:
+```bash
+./opencodeHalogenDocker.sh /path/to/your/project
 ```
 
 ### 2. Launching OpenCode with Lemonade
@@ -194,7 +199,8 @@ On launch the container starts PostgreSQL (initializing the `msf` database/role 
 |---|---|
 | `Dockerfile.claude-code-generic` / `claudeCodeDocker.sh` | Claude Code sandbox (Docker) |
 | `Dockerfile.antigravity-generic` / `antigravityDocker.sh` | Antigravity/Gemini CLI sandbox (Docker) |
-| `Dockerfile.opencode-halogen` / `opencodeHalogenDocker.sh` | OpenCode + Halogen coding sandbox (Docker) |
+| `Containerfile.opencode-halogen` / `opencodeHalogenPodman.sh` | OpenCode + Halogen coding sandbox (Podman, preferred) |
+| `Dockerfile.opencode-halogen` / `opencodeHalogenDocker.sh` | OpenCode + Halogen coding sandbox (Docker, legacy — kept for historical reference) |
 | `Dockerfile.opencode-lemonade` / `opencodeLemonadeDocker.sh` | OpenCode + Lemonade coding sandbox (Docker) |
 | `Containerfile.openCode-halogen-hacker` / `opencodeHalogenHacker.sh` | OpenCode + Halogen pentest sandbox (Podman) |
 | `setup-openCode-halogen-hacker.sh` | In-image agent tooling installer (safe-run, scope tools, RDP helpers, cleanup, msf wrappers, `msf-mcp`, `opencode-select`) |
