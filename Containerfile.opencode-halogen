@@ -311,10 +311,12 @@ AGENTS_EOF
     echo "[+] Seeded /workspace/AGENTS.md with polyglot operational rules"
 fi
 
+# No-persistence mode: keep OpenCode's data dir inside the container so the
+# session store (opencode.db + WAL) is discarded when the --rm container exits.
+# Previously this was symlinked to /workspace/.opencode, which persisted every
+# session into the mounted project on the host. We never resume sessions.
 rm -rf "$HOME/.local/share/opencode"
-mkdir -p /workspace/.opencode
-mkdir -p "$HOME/.local/share"
-ln -sfn /workspace/.opencode "$HOME/.local/share/opencode"
+mkdir -p "$HOME/.local/share/opencode"
 
 echo "[*] Starting OpenCode..."
 echo ""
